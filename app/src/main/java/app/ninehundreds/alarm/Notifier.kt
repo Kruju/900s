@@ -39,24 +39,29 @@ enum class AlertChannel(
     VIBRATE("times_up_vibrate", "Time's up: vibrate", false, true, false),
     SILENT("times_up_silent", "Time's up: silent", false, false, false);
 
-    fun build(): NotificationChannel =
-        NotificationChannel(id, title, NotificationManager.IMPORTANCE_HIGH).apply {
-            setShowBadge(false)
-            if (sound) {
-                val uri = RingtoneManager.getDefaultUri(
-                    if (alarmStream) RingtoneManager.TYPE_ALARM else RingtoneManager.TYPE_NOTIFICATION,
-                )
-                val attributes = AudioAttributes.Builder()
-                    .setUsage(if (alarmStream) AudioAttributes.USAGE_ALARM else AudioAttributes.USAGE_NOTIFICATION_EVENT)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                    .build()
-                setSound(uri, attributes)
-            } else {
-                setSound(null, null)
-            }
-            enableVibration(vibrate)
-            if (vibrate) vibrationPattern = longArrayOf(0, 600, 400, 600, 400, 600)
+    fun build(): NotificationChannel {
+        // Plain locals: inside channel.apply {} the names `sound`/`id` would mean the channel's own properties.
+        val playsSound = sound
+        val vibrates = vibrate
+        val onAlarmStream = alarmStream
+        val channel = NotificationChannel(id, title, NotificationManager.IMPORTANCE_HIGH)
+        channel.setShowBadge(false)
+        if (playsSound) {
+            val uri = RingtoneManager.getDefaultUri(
+                if (onAlarmStream) RingtoneManager.TYPE_ALARM else RingtoneManager.TYPE_NOTIFICATION,
+            )
+            val attributes = AudioAttributes.Builder()
+                .setUsage(if (onAlarmStream) AudioAttributes.USAGE_ALARM else AudioAttributes.USAGE_NOTIFICATION_EVENT)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
+            channel.setSound(uri, attributes)
+        } else {
+            channel.setSound(null, null)
         }
+        channel.enableVibration(vibrates)
+        if (vibrates) channel.vibrationPattern = longArrayOf(0, 600, 400, 600, 400, 600)
+        return channel
+    }
 
     companion object {
         fun forSettings(s: Settings): AlertChannel = when (s.alert) {
